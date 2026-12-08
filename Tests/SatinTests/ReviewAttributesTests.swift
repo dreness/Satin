@@ -32,12 +32,12 @@ final class ReviewAttributesTests: XCTestCase {
     private let triangle: ContiguousArray<simd_float3> = [[0, 0, 0], [1, 0, 0], [0, 1, 0]]
 
     /// A shared draw record the test can read back.
-    private func drawArguments(vertexCount: Int, instanceCount: Int = 1) throws -> PointsDrawArguments {
-        let buffer = try XCTUnwrap(context.device.makeBuffer(length: PointsDrawArguments.recordLength, options: .storageModeShared))
+    private func drawArguments(vertexCount: Int, instanceCount: Int = 1) throws -> DrawArguments {
+        let buffer = try XCTUnwrap(context.device.makeBuffer(length: DrawArguments.recordLength, options: .storageModeShared))
         buffer.contents().storeBytes(of: MTLDrawPrimitivesIndirectArguments(vertexCount: UInt32(vertexCount), instanceCount: UInt32(instanceCount),
                                                                             vertexStart: 0, baseInstance: 0),
                                      as: MTLDrawPrimitivesIndirectArguments.self)
-        return try PointsDrawArguments(buffer: buffer, offset: 0)
+        return try DrawArguments(buffer: buffer, offset: 0)
     }
 
     private func record(_ mesh: Mesh) throws -> PacketStorage {
@@ -252,11 +252,11 @@ final class ReviewAttributesTests: XCTestCase {
                                                                         commandBuffer: commandBuffer, allocator: context.gpuAllocator))
             let length = result.count * result.position.layout.byteStride
             let shared = try XCTUnwrap(device.makeBuffer(length: length, options: .storageModeShared))
-            let sharedArguments = try XCTUnwrap(device.makeBuffer(length: PointsDrawArguments.recordLength, options: .storageModeShared))
+            let sharedArguments = try XCTUnwrap(device.makeBuffer(length: DrawArguments.recordLength, options: .storageModeShared))
             let arguments = try XCTUnwrap(result.drawArguments)
             let blit = try XCTUnwrap(commandBuffer.makeBlitCommandEncoder())
             blit.copy(from: result.position.buffer, sourceOffset: 0, to: shared, destinationOffset: 0, size: length)
-            blit.copy(from: arguments.buffer, sourceOffset: arguments.offset, to: sharedArguments, destinationOffset: 0, size: PointsDrawArguments.recordLength)
+            blit.copy(from: arguments.buffer, sourceOffset: arguments.offset, to: sharedArguments, destinationOffset: 0, size: DrawArguments.recordLength)
             blit.endEncoding()
             commandBuffer.commit()
             commandBuffer.waitUntilCompleted()
